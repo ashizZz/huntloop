@@ -1,0 +1,31 @@
+## Task: LFI / Path Traversal / SSRF Testing
+
+### Objective
+Test for server-side file access and request forgery vulnerabilities: local file inclusion, path traversal, SSRF to internal services and cloud metadata.
+
+### Testing Checklist
+1. **Path Traversal**: ../../../etc/passwd, URL encoding, double encoding, null byte truncation, OS-specific paths (Windows backslash)
+2. **LFI**: PHP wrappers (php://filter, php://input), log poisoning, /proc/self/environ, source code disclosure
+3. **SSRF**: URL parameters, webhook URLs, import/export features, PDF generators, image fetchers
+   - Internal service access: 127.0.0.1, localhost, [::1], internal hostnames
+   - Cloud metadata: 169.254.169.254, metadata.google.internal
+   - Protocol smuggling: file://, gopher://, dict://
+4. **Allowlist Bypass**: DNS rebinding, URL parser differential, redirect chains, IPv6 mapping, decimal/octal IP encoding
+5. **File Upload + LFI**: Upload a file, then include it via path traversal
+
+### Methodology
+1. Map all parameters that accept file paths, URLs, or filenames
+2. Classify sink: file read, URL fetch, include/require, or redirect
+3. Baseline: legitimate value, observe normal response
+4. Probe: traversal sequences with progressive encoding
+5. For SSRF: start with internal IP, escalate to metadata endpoint
+
+### Evidence Standard
+- Show file contents or internal service response in the HTTP response
+- For blind SSRF: use OOB callback (Burp Collaborator, interactsh) and show DNS/HTTP hit
+- All traffic through recording proxy: {{PROXY}}
+
+### Constraints
+- Do NOT write files via LFI — read-only proof only
+- For SSRF, access metadata endpoints but do NOT use leaked credentials
+- {{CONSTRAINTS}}

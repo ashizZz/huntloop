@@ -1,0 +1,37 @@
+## Target
+- **Host(s)**: {{TARGET_DOMAINS}}
+- **Base path**: {{API_BASE_PATH}}
+- **Tech stack**: {{TECH_BACKEND}}, {{TECH_AUTH}} auth, {{TECH_WAF}} WAF, {{TECH_GATEWAY}} gateway
+
+## Credentials
+{{#ACCOUNT_A}}
+- **Account A**: Username `{{ACCOUNT_A_USERNAME}}`, Password `{{ACCOUNT_A_PASSWORD}}`
+  {{ACCOUNT_A_NOTE}}. {{ACCOUNT_A_EXTRA}}
+{{/ACCOUNT_A}}
+{{#ACCOUNT_B}}
+- **Account B**: Username `{{ACCOUNT_B_USERNAME}}`, Password `{{ACCOUNT_B_PASSWORD}}`
+  {{ACCOUNT_B_NOTE}}. {{ACCOUNT_B_EXTRA}}
+{{/ACCOUNT_B}}
+{{#ACCOUNT_C}}
+- **Account C (Admin)**: Username `{{ACCOUNT_C_USERNAME}}`, Password `{{ACCOUNT_C_PASSWORD}}`
+  {{ACCOUNT_C_NOTE}}. {{ACCOUNT_C_EXTRA}}
+{{/ACCOUNT_C}}
+
+## Authentication Flow
+1. {{AUTH_LOGIN_METHOD}} {{AUTH_LOGIN_ENDPOINT}}
+   Content-Type: {{AUTH_LOGIN_CONTENT_TYPE}}
+   Body: {{AUTH_LOGIN_BODY_TEMPLATE}}
+   Token in response: {{AUTH_TOKEN_PATH}}
+2. Use token: {{AUTH_HEADER_FORMAT}}
+3. Refresh: {{AUTH_REFRESH_ENDPOINT}} with {{AUTH_REFRESH_HEADER}}
+4. Token expiry: {{AUTH_TOKEN_EXPIRY}} seconds
+
+## Proxy & Rate Limits
+- ALL attack traffic through recording proxy: {{PROXY}}
+- Max {{RATE_LIMIT}} req/s per host, use wait_for_lease() before each burst
+- {{CONSTRAINTS}}
+
+{{#KNOWN_ENDPOINTS}}
+## Known Endpoints
+{{KNOWN_ENDPOINTS}}
+{{/KNOWN_ENDPOINTS}}

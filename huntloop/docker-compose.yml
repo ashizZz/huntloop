@@ -1,0 +1,39 @@
+version: "3.9"
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: huntloop-postgres
+    environment:
+      POSTGRES_DB: huntloop
+      POSTGRES_USER: huntloop
+      POSTGRES_PASSWORD: huntloop_local
+    ports:
+      - "127.0.0.1:5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ./config/init-db.sql:/docker-entrypoint-initdb.d/init.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U huntloop"]
+      interval: 5s
+      retries: 5
+    restart: unless-stopped
+
+  mitmproxy:
+    image: mitmproxy/mitmproxy:latest
+    container_name: huntloop-proxy
+    command: >
+      mitmdump
+        --mode regular
+        --listen-port 8788
+        --set block_global=false
+        -w /data/traffic/dump-$(date +%Y%m%d-%H%M%S).flow
+    ports:
+      - "127.0.0.1:8788:8788"
+      - "127.0.0.1:8081:8081"
+    volumes:
+      - ./state/traffic:/data/traffic
+    restart: unless-stopped
+
+volumes:
+  pgdata:

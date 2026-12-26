@@ -1,0 +1,29 @@
+## Task: Business Logic & Race Condition Testing
+
+### Objective
+Test transaction flows, payment logic, and time-of-check/time-of-use vulnerabilities. Focus on financial impact: double-spend, negative amounts, fee bypass, and workflow step skipping.
+
+### Testing Checklist
+1. **Race Conditions**: Concurrent requests on balance-modifying endpoints, coupon/voucher redemption, one-time actions
+2. **Numeric Tampering**: Negative amounts, zero amounts, overflow values, decimal precision abuse, currency conversion rounding
+3. **Workflow Bypass**: Skip payment confirmation step, replay payment initiation, modify transaction mid-flow
+4. **Mass Assignment**: Hidden price/discount/fee fields in request body, role escalation via parameter injection
+5. **State Machine**: Complete flow out of order, replay completed transaction, cancel-after-complete
+6. **Rate/Limit Bypass**: Referral bonuses, signup rewards, trial extensions, quota resets
+
+### Methodology
+1. Map all transaction/state-change flows end-to-end
+2. For each flow: identify the state-modifying request
+3. Race condition: send 10-20 concurrent copies of the state-modifying request
+4. Numeric: substitute amounts, quantities, and IDs with boundary values
+5. Workflow: replay earlier steps, skip intermediate steps, modify parameters between steps
+
+### Evidence Standard
+- Show before-state (balance/count), attack request(s), and after-state proving the impact
+- For race conditions: show multiple success responses from concurrent requests
+- All traffic through recording proxy: {{PROXY}}
+
+### Constraints
+- Use ONLY designated test accounts for money tests
+- Reverse any successful double-spend immediately if possible
+- {{CONSTRAINTS}}

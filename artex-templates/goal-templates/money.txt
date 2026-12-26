@@ -1,0 +1,107 @@
+## Phase 1: Financial Endpoint Discovery
+### Objective
+Map every endpoint that touches money, credits, or value transfer
+### Test Cases
+1. Find all endpoints related to: payment, transfer, withdraw, deposit, refund, balance, wallet, credit, invoice, billing, subscription, coupon, promo, gift-card
+2. Map each endpoint's parameters: amount, currency, source, destination, beneficiary
+3. Identify one-time vs repeatable operations (redeem, claim, activate)
+4. Catalog response fields that reveal financial state (balance, transaction_id, status)
+### Skills
+Invoke: hunt-business-logic, hunt-api-misconfig, hunt-auth-bypass, hunt-source-leak, hunt-misc
+
+## Phase 2: Amount Tampering
+### Objective
+Test if financial amounts can be manipulated
+### Test Cases
+1. Negative amount: {"amount": -100} — does it reverse the flow?
+2. Zero amount: {"amount": 0} — does it bypass minimum checks?
+3. Decimal overflow: {"amount": 0.001} — does rounding benefit attacker?
+4. Integer overflow: {"amount": 99999999999} — does it wrap to negative?
+5. String injection: {"amount": "1e10"} — scientific notation handling
+6. Currency mismatch: submit in low-value currency, receive in high-value
+### Skills
+Invoke: hunt-business-logic, hunt-idor, hunt-auth-bypass, hunt-api-misconfig, hunt-misc
+
+## Phase 3: Cross-Account Financial IDOR
+### Objective
+Transfer/access funds between unauthorized accounts via ID swap
+### Test Cases
+1. Auth as Account A, initiate transfer TO Account A FROM Account B's identifier
+2. Modify beneficiary_id/destination_account in transfer requests
+3. Access Account B's transaction history with Account A's auth
+4. Modify refund recipient — route refund to attacker's account
+5. Test wallet-to-wallet with manipulated source/destination IDs
+### Skills
+Invoke: hunt-idor, hunt-business-logic, hunt-auth-bypass, hunt-api-misconfig, hunt-misc
+
+## Phase 4: Race Condition on Financial Operations
+### Objective
+Double-spend, double-redeem, or double-credit via concurrent requests
+### Test Cases
+1. Balance transfer: send 10 concurrent identical transfer requests
+2. Coupon/promo redemption: redeem same code 10 times simultaneously
+3. Gift card: apply same card to 10 concurrent checkouts
+4. Withdrawal: request N withdrawals of full balance simultaneously
+5. Check actual balance after race — was it debited once but credited N times?
+### Skills
+Invoke: hunt-race-condition, hunt-business-logic, hunt-idor, hunt-auth-bypass, hunt-misc
+
+## Phase 5: Transaction Flow Manipulation
+### Objective
+Skip steps, replay confirmations, or reverse transaction state
+### Test Cases
+1. Step-skip: access the "transfer complete" endpoint without initiating transfer
+2. Status manipulation: change transaction status from "pending" to "completed"
+3. Replay: capture a successful transfer confirmation, replay it
+4. Double-callback: if payment uses webhooks, replay the success callback
+5. Cancel-after-credit: initiate transfer, receive credit, then cancel
+### Skills
+Invoke: hunt-business-logic, hunt-auth-bypass, hunt-race-condition, hunt-api-misconfig, hunt-misc
+
+## Phase 6: Coupon / Promo / Referral Abuse
+### Objective
+Exploit promotional systems for unlimited value
+### Test Cases
+1. Code reuse: apply same promo code on multiple orders
+2. Code stacking: apply multiple codes to one transaction
+3. Expired code: use codes past their expiry date
+4. Cross-account: generate referral code, use on own second account
+5. Negative discount: inject negative discount amount for credit
+6. Brute-force: enumerate promo codes (SAVE10, SAVE20, WELCOME, etc.)
+### Skills
+Invoke: hunt-business-logic, hunt-brute-force, hunt-race-condition, hunt-auth-bypass, hunt-misc
+
+## Phase 7: Payment Gateway Integration Attacks
+### Objective
+Exploit the integration between app and payment processor
+### Test Cases
+1. Webhook forgery: send fake payment success callback to webhook URL
+2. HMAC validation: does the webhook verify the payment provider's signature?
+3. Amount in callback: modify the confirmed amount in the callback payload
+4. Redirect manipulation: tamper with return URL after payment
+5. Test with no payment: access post-payment features without paying
+### Skills
+Invoke: hunt-business-logic, hunt-api-misconfig, hunt-auth-bypass, hunt-ssrf, hunt-misc
+
+## Phase 8: Balance & Statement Integrity
+### Objective
+Verify financial data integrity and access controls
+### Test Cases
+1. Balance check: does the displayed balance match actual transaction sum?
+2. Statement access: can Account B view Account A's statements?
+3. Transaction detail: do transaction records expose counterparty PII?
+4. Export: do CSV/PDF exports contain more data than the UI shows?
+5. Audit trail: can transaction records be modified or deleted?
+### Skills
+Invoke: hunt-idor, hunt-business-logic, hunt-auth-bypass, hunt-api-misconfig, hunt-misc
+
+---
+
+## Constraints
+1. Use ONLY provided test accounts — no other accounts
+2. All traffic through proxy {{PROXY}}
+3. Rate limit: <={{RATE_LIMIT}} req/s, use wait_for_lease()
+4. Report findings immediately with report_finding()
+5. Record coverage with record_coverage after each phase
+6. For race conditions: start with 5 concurrent, escalate to 10-20 if promising
+7. {{CONSTRAINTS}}

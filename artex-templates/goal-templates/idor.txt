@@ -1,0 +1,110 @@
+## Phase 1: Resource ID Enumeration
+### Objective
+Map all user-owned resource identifiers across the API
+### Test Cases
+1. Auth as Account A — browse ALL features, capture every ID in responses
+2. Record: user_id, account_id, order_id, file_id, org_id, tenant_id, etc.
+3. Note ID format: sequential integer? UUID? base64-encoded? hashed?
+4. Sequential IDs = enumerate ±100 from known values
+5. UUIDs = check if leaked in other responses, JS bundles, or error messages
+### Skills
+Invoke: hunt-idor, hunt-auth-bypass, hunt-api-misconfig, hunt-source-leak, hunt-misc
+
+## Phase 2: Horizontal IDOR — Read Operations
+### Objective
+Access Account A's resources using Account B's authentication
+### Test Cases
+1. Auth as Account B
+2. For EVERY endpoint that takes a resource ID:
+   - Replace Account B's IDs with Account A's IDs
+   - Test in path params: GET /api/users/{A_id}/profile
+   - Test in query params: GET /api/data?user_id={A_id}
+   - Test in request body: POST /api/search {"owner_id": "{A_id}"}
+3. Response containing Account A's data = confirmed IDOR
+4. Test with no auth at all (unauthenticated IDOR = worse)
+### Skills
+Invoke: hunt-idor, hunt-auth-bypass, hunt-api-misconfig, hunt-session, hunt-misc
+
+## Phase 3: Horizontal IDOR — Write/Delete Operations
+### Objective
+Modify or delete Account A's resources via Account B (higher severity)
+### Test Cases
+1. Auth as Account B
+2. For EVERY PUT/PATCH/DELETE endpoint:
+   - PUT /api/users/{A_id}/profile with modified data
+   - DELETE /api/users/{A_id}/resource
+   - PATCH /api/users/{A_id} with partial update
+3. Check if Account A's data was actually modified
+4. Write IDORs typically pay 2-5x more than read IDORs
+### Skills
+Invoke: hunt-idor, hunt-business-logic, hunt-auth-bypass, hunt-api-misconfig, hunt-misc
+
+## Phase 4: Vertical IDOR — Privilege Escalation
+### Objective
+Access admin/privileged resources with standard user auth
+### Test Cases
+1. Find admin endpoints (from API docs, JS bundles, error messages)
+2. Auth as standard Account A, access admin endpoints
+3. Test: /admin/, /api/admin/, /internal/, /management/
+4. Test role manipulation: add "role":"admin" to request bodies
+5. Test HTTP method override: X-HTTP-Method-Override: DELETE
+### Skills
+Invoke: hunt-idor, hunt-auth-bypass, hunt-api-misconfig, hunt-source-leak, hunt-misc
+
+## Phase 5: GraphQL IDOR (if GraphQL endpoint exists)
+### Objective
+Test GraphQL resolvers for missing object-level authorization
+### Test Cases
+1. Run introspection: { __schema { queryType { fields { name } } } }
+2. For every query taking an ID: substitute other user's ID
+3. Test node(id: "base64_global_id") with manipulated IDs
+4. Test nested relations: does querying User A's orders leak User B's order data?
+5. Test mutations with cross-account IDs
+### Skills
+Invoke: hunt-graphql, hunt-idor, hunt-auth-bypass, hunt-api-misconfig, hunt-misc
+
+## Phase 6: Indirect IDOR via Related Objects
+### Objective
+Find IDORs through object relationships and indirect references
+### Test Cases
+1. Access Object A (permitted) → find reference to Object B (restricted)
+2. Use Object B's ID from the relationship to access it directly
+3. Test: order→invoice, user→organization, ticket→attachment
+4. Test export/download endpoints with related object IDs
+5. Test pagination: manipulate page/offset to reach other users' data
+### Skills
+Invoke: hunt-idor, hunt-business-logic, hunt-auth-bypass, hunt-api-misconfig, hunt-misc
+
+## Phase 7: IDOR via Header Injection
+### Objective
+Test if internal headers override authenticated identity
+### Test Cases
+1. Auth as Account A
+2. Add identity headers: X-User-ID, X-Account-ID, X-Forwarded-User,
+   X-Remote-User, X-Client-ID, X-Tenant-ID with Account B values
+3. Compare response with and without headers
+4. Any change in returned data = header-injected IDOR
+### Skills
+Invoke: hunt-idor, hunt-auth-bypass, hunt-api-misconfig, hunt-business-logic, hunt-misc
+
+## Phase 8: IDOR Chaining — Impact Escalation
+### Objective
+Chain read IDORs into account takeover or financial impact
+### Test Cases
+1. If read IDOR found on user data → try email change endpoint with victim ID
+2. If read IDOR found on orders → try refund endpoint with order ID
+3. If read IDOR found on org/team → try member add with attacker email
+4. Chain: IDOR leak secret → use secret for privilege escalation
+5. Document the full chain for maximum severity rating
+### Skills
+Invoke: hunt-idor, hunt-ato, hunt-business-logic, hunt-auth-bypass, hunt-misc
+
+---
+
+## Constraints
+1. Use ONLY provided test accounts — no other accounts
+2. All traffic through proxy {{PROXY}}
+3. Rate limit: <={{RATE_LIMIT}} req/s, use wait_for_lease()
+4. Report findings immediately with report_finding()
+5. Record coverage with record_coverage after each phase
+6. {{CONSTRAINTS}}

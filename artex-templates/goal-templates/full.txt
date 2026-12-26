@@ -1,0 +1,138 @@
+## Phase 1: Reconnaissance & Surface Mapping
+### Objective
+Discover the full attack surface before testing begins
+### Test Cases
+1. Enumerate all reachable endpoints (from docs, JS bundles, error messages)
+2. Fingerprint tech stack: framework, server, WAF, gateway
+3. Find API documentation: /openapi.json, /swagger.json, /v3/api-docs, /api-docs
+4. Find Spring Boot actuators: /actuator/*, /manage/*, /admin/*
+5. Map pre-auth vs auth-required endpoints
+6. Subdomain enumeration via cert transparency
+### Skills
+Invoke: hunt-api-misconfig, hunt-source-leak, hunt-subdomain, hunt-misc, hunt-auth-bypass
+Tech-specific: hunt-springboot (Java), hunt-laravel (PHP), hunt-nextjs (Next.js), hunt-nodejs (Node)
+
+## Phase 2: Authentication & Session Security
+### Objective
+Test all authentication mechanisms for bypass and weakness
+### Test Cases
+1. Auth boundary mapping: which endpoints lack auth middleware?
+2. Token lifecycle: does token survive logout? password change?
+3. Refresh token: rotation? replay? concurrent race?
+4. Brute-force: lockout threshold on login, OTP, reset endpoints
+5. Reset flows: token predictability, cross-account exploitation
+6. JWT/token crypto: alg:none, weak key, claim manipulation
+### Skills
+Invoke: hunt-auth-bypass, hunt-session, hunt-brute-force, hunt-ato, hunt-forgot-password, hunt-jwt-crypto, hunt-misc
+
+## Phase 3: Broken Object-Level Authorization (IDOR)
+### Objective
+Test every resource endpoint for cross-account access
+### Test Cases
+1. Auth as Account B, request Account A's resources via ID swap
+2. Test ALL CRUD operations (GET, POST, PUT, PATCH, DELETE)
+3. Test path params, query params, and body params
+4. Test cross-organization/tenant access if multi-tenant
+5. Test identity header injection (X-User-ID, X-Account-ID)
+6. Chain read IDORs → write operations for maximum impact
+### Skills
+Invoke: hunt-idor, hunt-auth-bypass, hunt-api-misconfig, hunt-business-logic, hunt-misc
+
+## Phase 4: Input Validation & Injection
+### Objective
+Test all input fields for injection vulnerabilities
+### Test Cases
+1. SQLi: single quote test on every string param, time-based blind on numeric
+2. XSS: reflected injection in HTML-returning endpoints (skip for pure JSON APIs)
+3. SSTI: template syntax probes ({{7*7}}, ${7*7}) in text fields
+4. XXE: XML entity injection on any XML-accepting endpoint
+5. Command injection: on filename, URL, host, IP parameters
+6. Focus on: search fields, filters, sort params, file names, URLs
+### Skills
+Invoke: hunt-sqli, hunt-xss, hunt-ssti, hunt-xxe, hunt-rce, hunt-dom, hunt-misc
+
+## Phase 5: Business Logic & Race Conditions
+### Objective
+Test state-changing operations for logic flaws and race conditions
+### Test Cases
+1. Financial: amount tampering (negative, zero, overflow), currency swap
+2. Race condition: concurrent requests on one-time operations
+3. Step-skip: access final step without completing prerequisites
+4. Promo/coupon: code reuse, unlimited redemption, cross-account
+5. Privilege: role manipulation via mass assignment
+6. Rate limit: bypass via header rotation (X-Forwarded-For)
+### Skills
+Invoke: hunt-business-logic, hunt-race-condition, hunt-idor, hunt-auth-bypass, hunt-brute-force, hunt-captcha-bypass, hunt-misc
+
+## Phase 6: File Operations & SSRF
+### Objective
+Test file handling and server-side request capabilities
+### Test Cases
+1. Path traversal: file download endpoints with ../ payloads
+2. File upload: type bypass (double extension, null byte, content-type)
+3. SSRF: URL parameters with internal addresses (127.0.0.1, metadata)
+4. XXE→SSRF: XML entity resolution to internal services
+5. Cloud metadata: http://169.254.169.254/ via any URL input
+### Skills
+Invoke: hunt-lfi, hunt-file-upload, hunt-ssrf, hunt-xxe, hunt-auth-bypass, hunt-misc
+
+## Phase 7: API-Specific Vulnerabilities
+### Objective
+Test API configuration and design flaws
+### Test Cases
+1. Mass assignment: send extra fields in POST/PUT (role, admin, verified)
+2. Excessive data exposure: response contains more fields than UI shows
+3. Version testing: /v1/ vs /v2/ auth and validation differences
+4. Rate limiting: burst test on critical endpoints
+5. CORS: test with attacker Origin header
+6. GraphQL: introspection, batching, nested query depth (if applicable)
+### Skills
+Invoke: hunt-api-misconfig, hunt-shadow-api, hunt-cors, hunt-graphql (if GQL), hunt-auth-bypass, hunt-misc
+
+## Phase 8: Infrastructure & Configuration
+### Objective
+Test infrastructure-level security
+### Test Cases
+1. TLS: weak ciphers, expired certs, missing HSTS
+2. DNS: missing CAA, weak SPF/DMARC, dangling records
+3. Headers: missing security headers (CSP, X-Frame-Options, etc.)
+4. Error handling: verbose errors leaking internals
+5. Logging: sensitive data in URLs or error responses
+6. CSRF: state-changing operations without CSRF tokens (if cookie auth)
+### Skills
+Invoke: hunt-tls-network, hunt-misc, hunt-csrf, hunt-clickjacking, hunt-api-misconfig, hunt-cors
+
+## Phase 9: Chaining & Escalation
+### Objective
+Combine findings into high-impact attack chains
+### Test Cases
+1. Auth bypass + IDOR → unauthorized data access
+2. IDOR read + email change → account takeover
+3. Info disclosure + credential reuse → lateral movement
+4. SSRF + internal API → privilege escalation
+5. Race condition + financial → double-spend
+6. Document full chain with step-by-step reproduction
+### Skills
+Invoke: hunt-ato, hunt-idor, hunt-auth-bypass, hunt-business-logic, hunt-ssrf, hunt-misc
+
+## Phase 10: Verification & Coverage
+### Objective
+Verify all findings and ensure coverage completeness
+### Test Cases
+1. Re-test each finding for reproducibility
+2. Confirm severity: what can attacker DO? what does victim LOSE?
+3. Check for missed endpoints — compare tested vs discovered
+4. Test edge cases: empty values, max-length inputs, unicode, null bytes
+5. Document untested areas with reasons
+### Skills
+Invoke: hunt-misc, hunt-api-misconfig, hunt-auth-bypass, hunt-idor, hunt-business-logic
+
+---
+
+## Constraints
+1. Use ONLY provided test accounts — no other accounts
+2. All traffic through proxy {{PROXY}}
+3. Rate limit: <={{RATE_LIMIT}} req/s, use wait_for_lease()
+4. Report findings immediately with report_finding()
+5. Record coverage with record_coverage after each phase
+6. {{CONSTRAINTS}}

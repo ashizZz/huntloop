@@ -1,0 +1,110 @@
+## Phase 1: Technology Fingerprinting
+### Objective
+Identify frameworks, versions, WAFs, and infrastructure components
+### Test Cases
+1. HTTP response headers: Server, X-Powered-By, X-AspNet-Version, X-Runtime
+2. Error page fingerprinting: trigger 404, 500, 405 and analyze responses
+3. Favicon hash matching against known frameworks
+4. Cookie names: JSESSIONID (Java), PHPSESSID (PHP), connect.sid (Node), csrftoken (Django)
+5. Default paths: /wp-admin (WordPress), /elmah.axd (ASP.NET), /debug (various)
+### Skills
+Invoke: hunt-api-misconfig, hunt-misc, hunt-source-leak, hunt-auth-bypass, hunt-springboot
+
+## Phase 2: API Documentation Discovery
+### Objective
+Find API specifications that reveal hidden endpoints
+### Test Cases
+1. OpenAPI/Swagger: /openapi.json, /swagger.json, /v3/api-docs, /api-docs.json
+2. UI: /swagger-ui.html, /swagger-ui/, /redoc, /api-docs, /docs
+3. GraphQL: /graphql (introspection), /graphiql, /playground
+4. gRPC: reflection API, .proto file discovery
+5. Wayback Machine: archived specs (may show removed endpoints)
+6. Test on ALL discovered hosts, not just primary
+### Skills
+Invoke: hunt-api-misconfig, hunt-source-leak, hunt-shadow-api, hunt-graphql, hunt-misc
+
+## Phase 3: Subdomain & Host Discovery
+### Objective
+Expand the attack surface with additional hosts
+### Test Cases
+1. Certificate transparency: crt.sh, certspotter for *.target.com
+2. DNS brute-force: api, app, staging, dev, internal, admin, beta, test
+3. GitHub/source code: search for internal URLs
+4. Cloud storage: s3.amazonaws.com, blob.core.windows.net, storage.googleapis.com
+5. For each found host: fingerprint, check default pages, test for takeover
+### Skills
+Invoke: hunt-subdomain, hunt-api-misconfig, hunt-misc, hunt-source-leak, hunt-auth-bypass
+
+## Phase 4: Spring Boot / Framework-Specific Endpoints
+### Objective
+Find framework-default endpoints that expose sensitive data
+### Test Cases
+1. Spring Boot Actuator: /actuator/*, /manage/*, with and without auth
+2. Focus: /actuator/env, /actuator/heapdump, /actuator/mappings, /actuator/configprops
+3. If heapdump accessible → download and grep for credentials/tokens
+4. Django: /admin/, /debug/ (DEBUG=True check)
+5. Laravel: /.env, /telescope, /horizon
+6. Node: /debug, /status, /_health
+### Skills
+Invoke: hunt-springboot, hunt-api-misconfig, hunt-auth-bypass, hunt-source-leak, hunt-misc
+
+## Phase 5: Version & Shadow API Discovery
+### Objective
+Find old API versions with weaker security
+### Test Cases
+1. Version prefix sweep: /v0/, /v1/, /v2/, /v3/, /beta/, /alpha/, /legacy/
+2. Date-based versions: /2023-01-01/, /2024-01-01/
+3. Header-based: X-API-Version, Accept: application/vnd.company.v1+json
+4. For each found version: compare auth enforcement with current
+5. Wayback Machine: https://web.archive.org/web/*/target.com/api/*
+### Skills
+Invoke: hunt-shadow-api, hunt-api-misconfig, hunt-auth-bypass, hunt-source-leak, hunt-misc
+
+## Phase 6: JavaScript & Frontend Analysis
+### Objective
+Extract endpoints, secrets, and internal paths from frontend code
+### Test Cases
+1. Find JS bundles: /static/js/*.js, /assets/*.js, /dist/*.js
+2. Grep for: API endpoints, internal URLs, API keys, tokens, passwords
+3. Source maps: /*.js.map — may contain original source
+4. Look for: admin paths, debug flags, feature toggles, internal hosts
+5. Single-page app routing: find all client-side routes
+### Skills
+Invoke: hunt-source-leak, hunt-api-misconfig, hunt-dom, hunt-misc, hunt-auth-bypass
+
+## Phase 7: DNS & Email Security
+### Objective
+Check DNS configuration for misconfigurations
+### Test Cases
+1. SPF record: check for overly permissive includes (+all, ?all)
+2. DMARC: check for p=none (no enforcement)
+3. DKIM: check key strength (>=2048 bit)
+4. CAA: check if present (restricts which CAs can issue certs)
+5. DNSSEC: check if enabled
+6. MX records: identify mail infrastructure
+7. Dangling CNAME: check for subdomain takeover via DNS
+### Skills
+Invoke: hunt-misc, hunt-subdomain, hunt-tls-network, hunt-api-misconfig, hunt-auth-bypass
+
+## Phase 8: SSRF & Internal Service Discovery
+### Objective
+Map internal services using SSRF or error-based probing
+### Test Cases
+1. Find URL parameters that might trigger server-side requests
+2. Test: http://127.0.0.1:{common_ports}, http://localhost:{ports}
+3. Test AWS metadata: http://169.254.169.254/latest/meta-data/
+4. Test internal DNS: http://internal-service.default.svc.cluster.local/
+5. Use error messages to map internal topology
+6. Ports: 80, 443, 8080, 8443, 3000, 5000, 6379, 5432, 27017, 9200
+### Skills
+Invoke: hunt-ssrf, hunt-api-misconfig, hunt-auth-bypass, hunt-springboot, hunt-misc
+
+---
+
+## Constraints
+1. Use ONLY provided test accounts — no other accounts
+2. All traffic through proxy {{PROXY}}
+3. Rate limit: <={{RATE_LIMIT}} req/s, use wait_for_lease()
+4. Report findings immediately with report_finding()
+5. Record coverage with record_coverage after each phase
+6. {{CONSTRAINTS}}

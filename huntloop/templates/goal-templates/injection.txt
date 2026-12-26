@@ -1,0 +1,29 @@
+## Task: Injection Vulnerability Testing
+
+### Objective
+Test all input vectors for injection vulnerabilities: SQL injection, XSS, SSTI, command injection, LDAP injection, header injection, and NoSQL injection.
+
+### Testing Checklist
+1. **SQL Injection**: Error-based, blind boolean, time-based, UNION-based on all parameter types (query, path, header, JSON body)
+2. **XSS**: Reflected, stored, DOM-based. Test in HTML context, attribute context, JS context, URL context. Check CSP bypasses.
+3. **SSTI**: Template syntax probes ({{7*7}}, ${7*7}, #{7*7}, <%=7*7%>), framework-specific payloads for Spring EL, Thymeleaf, Freemarker
+4. **Command Injection**: Pipeline injection, backtick injection, $() substitution in filename/path parameters
+5. **Header Injection**: CRLF in Host, X-Forwarded-For, Referer. HTTP response splitting.
+6. **NoSQL Injection**: MongoDB operator injection ($gt, $ne, $regex), JSON injection in query parameters
+
+### Methodology
+1. Map all input vectors (params, headers, cookies, JSON fields, file names, multipart fields)
+2. For each input, determine sink context (SQL, HTML, template, OS, LDAP)
+3. Send context-appropriate baseline probe
+4. Escalate from detection to proof-of-concept (not exploitation)
+5. Test WAF bypass variants if initial payloads are blocked
+
+### Evidence Standard
+- Show injected payload AND the observable effect (error, reflection, time delay, out-of-band callback)
+- For blind injection: show timing difference or boolean difference side-by-side
+- All traffic through recording proxy: {{PROXY}}
+
+### Constraints
+- Read-only SQL payloads only — no DROP/DELETE/UPDATE
+- XSS proof: alert(document.domain) or equivalent, not cookie theft
+- {{CONSTRAINTS}}

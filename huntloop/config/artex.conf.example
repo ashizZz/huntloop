@@ -1,0 +1,24 @@
+# ARTEX Server Connection
+ARTEX_SSH_KEY="/path/to/your/ssh-key"
+ARTEX_EC2_HOST="ubuntu@YOUR_EC2_IP"
+ARTEX_POSTGRES_CONTAINER="artex-postgres-1"
+ARTEX_DB_USER="artex"
+ARTEX_DB_NAME="artex"
+
+# Task Defaults
+DEFAULT_CATEGORY_ID=1
+DEFAULT_PROXY="127.0.0.1:8788"
+DEFAULT_RATE_LIMIT=5
+
+# Monitoring
+MONITOR_POLL_INTERVAL=60
+MONITOR_STUCK_THRESHOLD=900
+
+# Loop Control
+LOOP_MAX_ROUNDS=5
+LOOP_MIN_COVERAGE=85
+LOOP_STOP_NO_NEW=true
+LOOP_AUTO_DEEPDIVE=true
+
+# Goal Templates Location (relative to WORKFLOW_DIR)
+TEMPLATES_DIR="../artex-templates"

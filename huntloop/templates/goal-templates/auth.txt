@@ -1,0 +1,23 @@
+## Task: Authentication & Session Security Testing
+
+### Objective
+Test all authentication mechanisms for weaknesses: login bypass, session management flaws, token manipulation, password reset poisoning, MFA bypass, and credential handling issues.
+
+### Testing Checklist
+1. **Login Flow**: Brute-force protections, account lockout bypass, timing attacks, error message enumeration
+2. **Token Security**: JWT/OAuth token validation, algorithm confusion, key leakage, token reuse after logout, refresh token rotation
+3. **Session Management**: Session fixation, concurrent session limits, session invalidation on password change, cookie flags (HttpOnly, Secure, SameSite)
+4. **Password Reset**: Token predictability, reset link reuse, host header poisoning, email parameter injection
+5. **OAuth2/OIDC**: Authorization code replay, PKCE downgrade, redirect_uri manipulation, scope escalation, state parameter CSRF, client impersonation
+6. **MFA Bypass**: Rate limiting on OTP, OTP reuse, backup code brute-force, MFA step skip
+
+### Evidence Standard
+- Capture full request/response pairs proving each finding
+- For token issues: show decoded token, manipulation, and successful reuse
+- For bypass: show the before (blocked) and after (bypassed) states
+- All traffic through recording proxy: {{PROXY}}
+
+### Constraints
+- Max {{RATE_LIMIT}} req/s — use delays between attempts
+- Do NOT lock out test accounts — stop brute-force after 5 attempts
+- {{CONSTRAINTS}}

@@ -1,0 +1,21 @@
+# Target credentials (passwords, API keys, device IDs)
+huntloop/targets/*/target.env
+!huntloop/targets/_template/target.env
+
+# Secrets: HexBrain API key, ARTEX connection (SSH key path, EC2 host)
+huntloop/config/hexbrain.conf
+huntloop/config/artex.conf
+
+# Engagement state (runtime data)
+huntloop/state/*/
+
+# SSH keys
+*.pem
+ssh-key
+artex-cloud
+
+# OS/editor
+.DS_Store
+*.swp
+*.swo
+*~

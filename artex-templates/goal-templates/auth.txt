@@ -1,0 +1,111 @@
+## Phase 1: Authentication Boundary Mapping
+### Objective
+Map every route's auth enforcement — find gaps where auth middleware is missing
+### Test Cases
+1. Send unauthenticated requests (no token/cookie) to ALL known endpoints
+2. Record response code/body — 401/403 = enforced, anything else = gap
+3. Test variant URLs: trailing slash, case variation, path normalization (/./  /../)
+4. Test all HTTP methods per endpoint (GET protected but POST not?)
+### Skills
+Invoke: hunt-auth-bypass, hunt-api-misconfig, hunt-session, hunt-misc, hunt-source-leak
+
+## Phase 2: Token Validity After Logout
+### Objective
+Verify tokens are properly invalidated on logout
+### Test Cases
+1. Login → capture access_token and refresh_token
+2. Access a protected endpoint → confirm 200 (baseline)
+3. Logout
+4. Replay the SAME access_token → should return 401
+5. Replay the SAME refresh_token at refresh endpoint → should fail
+6. If either still works = session not invalidated on logout
+### Skills
+Invoke: hunt-session, hunt-auth-bypass, hunt-ato, hunt-api-misconfig, hunt-misc
+
+## Phase 3: Token Validity After Password Change
+### Objective
+Verify all sessions die when password changes (persistent ATO vector)
+### Test Cases
+1. Login as Account A → Session 1 token
+2. Login as Account A again → Session 2 token (different browser/client)
+3. Change password via Session 2
+4. Replay Session 1 token on protected endpoint
+5. If still returns data = sessions survive password change
+6. Test same for email change endpoint if exists
+### Skills
+Invoke: hunt-session, hunt-ato, hunt-auth-bypass, hunt-forgot-password, hunt-misc
+
+## Phase 4: Refresh Token Security
+### Objective
+Test rotation, replay, binding, and race conditions on refresh tokens
+### Test Cases
+1. Refresh once: RT1 → RT2. Is RT1 ≠ RT2? (rotation check)
+2. Replay RT1 after getting RT2 — should fail (reuse detection)
+3. If RT1 replay succeeds, check if RT2 is killed (family revocation)
+4. Send 10 concurrent refresh requests with same RT (race condition)
+5. Test refresh with different device/IP/user-agent (binding check)
+### Skills
+Invoke: hunt-session, hunt-race-condition, hunt-auth-bypass, hunt-api-misconfig, hunt-misc
+
+## Phase 5: Password/Account Reset Flow
+### Objective
+Test reset flows for bypass, token prediction, and cross-account exploitation
+### Test Cases
+1. Initiate forgot-password for Account A
+2. Test constant/predictable token values (123456, 000000, empty)
+3. Test cross-account: initiate for A, use token on B
+4. Test rate limiting: how many reset requests before lockout?
+5. Test token reuse: use same reset token twice
+6. Test token expiry: use token after expected lifetime
+### Skills
+Invoke: hunt-forgot-password, hunt-auth-bypass, hunt-brute-force, hunt-ato, hunt-misc
+
+## Phase 6: Brute-Force Protection Analysis
+### Objective
+Map lockout mechanics on all authentication endpoints
+### Test Cases
+1. Login endpoint: send 20 wrong passwords — count before lockout
+2. Test lockout scope: per-IP? per-account? per-device? per-session?
+3. If per-IP: test X-Forwarded-For bypass
+4. Test OTP endpoints: brute-force threshold on verification
+5. Test MFA endpoints if present
+6. Use DIFFERENT test credentials (not real accounts) where possible
+### Skills
+Invoke: hunt-brute-force, hunt-captcha-bypass, hunt-auth-bypass, hunt-mfa-bypass, hunt-misc
+
+## Phase 7: JWT/Token Cryptographic Attacks
+### Objective
+Test token signing and verification for weaknesses
+### Test Cases
+1. Decode token — check alg, exp, claims
+2. Test alg:none bypass (remove signature, set alg to none/None/NONE)
+3. Test alg confusion: RS256→HS256 with public key as HMAC secret
+4. Test weak HMAC key (brute-force with common wordlist)
+5. Test missing exp — does server accept expired tokens?
+6. Test claim manipulation — change sub/role/admin/scope claims
+7. If JWKS exposed: test kid injection, jku redirect
+### Skills
+Invoke: hunt-jwt-crypto, hunt-auth-bypass, hunt-session, hunt-api-misconfig, hunt-misc
+
+## Phase 8: OAuth/SSO Attacks (if applicable)
+### Objective
+Test OAuth2 flows for redirect, scope, and state manipulation
+### Test Cases
+1. Test redirect_uri manipulation (add subdomain, change path, use @)
+2. Test missing/predictable state parameter (CSRF on OAuth)
+3. Test scope escalation (request admin scope with user token)
+4. Test authorization code replay
+5. Test implicit flow token leakage via Referer
+6. Test PKCE bypass if used
+### Skills
+Invoke: hunt-oauth, hunt-auth-bypass, hunt-open-redirect, hunt-csrf, hunt-misc
+
+---
+
+## Constraints
+1. Use ONLY provided test accounts — no other accounts
+2. All traffic through proxy {{PROXY}}
+3. Rate limit: <={{RATE_LIMIT}} req/s, use wait_for_lease()
+4. Report findings immediately with report_finding()
+5. Record coverage with record_coverage after each phase
+6. {{CONSTRAINTS}}

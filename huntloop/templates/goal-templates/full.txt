@@ -1,0 +1,32 @@
+## Task: Full Security Assessment
+
+### Objective
+Comprehensive security assessment covering all vulnerability classes. This is a broad sweep — test every endpoint for every applicable vulnerability class and build exploit chains from individual findings.
+
+### Testing Priority (in order)
+1. **Authentication & Authorization**: OAuth2/PKCE flow, token security, IDOR, privilege escalation, tenant isolation
+2. **Injection**: SQLi, XSS, SSTI, command injection across all input vectors
+3. **API Security**: Excessive data exposure, mass assignment, broken function-level auth, rate limits
+4. **Server-Side**: SSRF, LFI, XXE, insecure deserialization
+5. **Business Logic**: Race conditions, workflow bypass, numeric tampering
+6. **Information Disclosure**: Debug endpoints, secrets, source code, stack traces
+7. **Client-Side**: DOM XSS, CORS, postMessage, CSP bypass, clickjacking
+8. **Chain Building**: Combine findings — info disclosure → credential theft → privilege escalation
+
+### Coverage Tracking
+For each endpoint × vulnerability class combination, record a verdict:
+- **confirmed**: vulnerability proven with evidence
+- **dead**: tested with controlled evidence, not vulnerable
+- **partial**: tested but blocked by missing prerequisite (note what's needed)
+- **skipped**: not applicable to this endpoint (note why)
+
+### Evidence Standard
+- Full request/response pairs for every finding
+- For chains: show each link with evidence and the full chain's impact
+- All traffic through recording proxy: {{PROXY}}
+
+### Constraints
+- Read-only/non-destructive by default
+- Test on owned objects first, then at most 3 non-owned resources
+- Stop on first throttle signal (429, lockout, MFA step-up)
+- {{CONSTRAINTS}}

@@ -1,0 +1,30 @@
+## Task: IDOR & Access Control Testing
+
+### Objective
+Test every resource endpoint for broken object-level and function-level authorization. Use bidirectional cross-account testing: replay A's objects through B and B's through A.
+
+### Testing Checklist
+1. **Object-Level (BOLA)**: Enumerate resource IDs, swap between Account A and B, test sequential/predictable IDs, UUID enumeration via error messages
+2. **Function-Level (BFLA)**: Test admin endpoints with non-admin tokens, HTTP method override (X-HTTP-Method-Override, _method), test role-based access on each CRUD operation
+3. **Property-Level (BOPLA)**: Mass assignment on update endpoints, hidden field injection, parameter pollution for field-level access
+4. **Tenant Isolation**: Cross-tenant resource access, tenant ID manipulation in headers/params/JWT claims
+5. **Indirect References**: Check if internal IDs leak in responses, test file/document access across accounts
+
+### Methodology
+For each endpoint that takes a resource identifier:
+1. Authenticate as Account A, capture request with the resource ID
+2. Authenticate as Account B, replay the same request
+3. Check: Can B read/modify/delete A's resource?
+4. Reverse: Can A access B's resources?
+5. Test with no auth token (unauthenticated access)
+6. Test with expired/invalid tokens
+
+### Evidence Standard
+- Side-by-side request/response showing unauthorized access
+- Prove ownership: show resource belongs to Account A, then accessed by Account B
+- All traffic through recording proxy: {{PROXY}}
+
+### Constraints
+- Test on owned objects first, then at most 3 non-owned objects
+- Never delete resources — use read operations as primary proof
+- {{CONSTRAINTS}}

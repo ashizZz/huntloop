@@ -1,0 +1,112 @@
+## Phase 1: API Documentation & Specification Discovery
+### Objective
+Find all API documentation and extract the full endpoint inventory
+### Test Cases
+1. Probe standard spec paths: /openapi.json, /swagger.json, /v3/api-docs, /api-docs
+2. Probe UI paths: /swagger-ui.html, /swagger-ui/, /redoc, /docs, /graphiql
+3. Test on ALL discovered hosts and subdomains
+4. Extract all endpoints from discovered specs
+5. Compare spec endpoints vs what the frontend actually calls (find hidden ones)
+6. Check Wayback Machine for archived/deprecated specs
+### Skills
+Invoke: hunt-api-misconfig, hunt-source-leak, hunt-shadow-api, hunt-auth-bypass, hunt-misc
+
+## Phase 2: Mass Assignment / Excessive Data Exposure
+### Objective
+Find writable fields the API accepts but the UI never sends
+### Test Cases
+1. For each POST/PUT endpoint, compare UI-sent fields vs spec-defined fields
+2. Add extra fields: role, admin, verified, is_staff, permissions, status, approved
+3. Check responses for extra fields not shown in UI (PII, internal IDs, metadata)
+4. Test nested object injection: {"user": {"role": "admin"}}
+5. GraphQL: test mutations with undocumented input fields from introspection
+### Skills
+Invoke: hunt-api-misconfig, hunt-idor, hunt-auth-bypass, hunt-graphql, hunt-misc
+
+## Phase 3: Broken Function-Level Authorization
+### Objective
+Access admin/privileged API operations with standard user credentials
+### Test Cases
+1. Find admin endpoints (from spec, JS bundles, error messages, naming patterns)
+2. Auth as standard user, call admin endpoints
+3. Test HTTP method override: X-HTTP-Method-Override, X-Method-Override, _method param
+4. Test path variations: /api/admin/users, /api/v1/admin/users, /admin/api/users
+5. Test GraphQL admin mutations with standard user token
+### Skills
+Invoke: hunt-auth-bypass, hunt-api-misconfig, hunt-idor, hunt-source-leak, hunt-misc
+
+## Phase 4: Rate Limiting & Resource Exhaustion
+### Objective
+Test API rate limiting effectiveness and bypass techniques
+### Test Cases
+1. Burst test: send 100 requests in 10 seconds to each critical endpoint
+2. Header bypass: rotate X-Forwarded-For, X-Real-IP, X-Originating-IP per request
+3. Method bypass: does rate limit apply to GET but not POST on same resource?
+4. Version bypass: does /v1/ have rate limits while /v2/ doesn't?
+5. Test GraphQL batching: send 100 queries in a single request
+6. Identify endpoints with NO rate limiting at all
+### Skills
+Invoke: hunt-brute-force, hunt-api-misconfig, hunt-auth-bypass, hunt-graphql, hunt-misc
+
+## Phase 5: Input Validation & Injection Points
+### Objective
+Test API-specific injection vectors
+### Test Cases
+1. JSON injection: nested objects, arrays where strings expected, type confusion
+2. Parameter pollution: ?id=1&id=2 — does the API use first, last, or error?
+3. Content-Type confusion: send JSON body with XML Content-Type and vice versa
+4. Large payload: 1MB body, 10000-element array — does it DoS or error verbosely?
+5. Special characters in field names: {"__proto__": {}, "constructor": {}}
+6. OData/filter injection if detected: $filter=1 eq 1, $orderby=sleep(5)
+### Skills
+Invoke: hunt-api-misconfig, hunt-sqli, hunt-ssti, hunt-xxe, hunt-auth-bypass, hunt-misc
+
+## Phase 6: CORS & Cross-Origin Attacks
+### Objective
+Test cross-origin resource sharing configuration
+### Test Cases
+1. Send Origin: https://evil.com — does response include Access-Control-Allow-Origin?
+2. Test Origin: null — some configs whitelist null
+3. Test regex bypass: Origin: https://target.com.evil.com
+4. Test subdomain: Origin: https://evil.target.com
+5. Check if credentials are allowed: Access-Control-Allow-Credentials: true
+6. Impact: if CORS allows arbitrary origin + credentials = cross-site data theft
+### Skills
+Invoke: hunt-cors, hunt-api-misconfig, hunt-auth-bypass, hunt-xss, hunt-misc
+
+## Phase 7: Version & Deprecation Exploitation
+### Objective
+Find old API versions with weaker security
+### Test Cases
+1. Version sweep: /v0/, /v1/, /v2/, /v3/, /beta/, /alpha/, /legacy/, /internal/
+2. Header versioning: X-API-Version, Accept-Version, API-Version
+3. For each old version found: compare auth enforcement with current
+4. Compare input validation between versions
+5. Test if old version returns extra fields (PII, internal data)
+6. Test deprecated endpoints that may still be routable
+### Skills
+Invoke: hunt-shadow-api, hunt-api-misconfig, hunt-auth-bypass, hunt-source-leak, hunt-misc
+
+## Phase 8: GraphQL-Specific Attacks (if applicable)
+### Objective
+Exploit GraphQL-specific vulnerabilities
+### Test Cases
+1. Introspection: { __schema { types { name fields { name } } } }
+2. If introspection disabled: field suggestion brute-force (typo-based)
+3. Query depth attack: deeply nested queries for DoS detection
+4. Batching: send array of queries in single request
+5. Alias-based batching: { a: user(id:1){name} b: user(id:2){name} ... }
+6. Mutation without auth: test each mutation without authentication
+7. Directive injection: @skip, @include manipulation
+### Skills
+Invoke: hunt-graphql, hunt-fintech-graphql, hunt-idor, hunt-auth-bypass, hunt-api-misconfig, hunt-misc
+
+---
+
+## Constraints
+1. Use ONLY provided test accounts — no other accounts
+2. All traffic through proxy {{PROXY}}
+3. Rate limit: <={{RATE_LIMIT}} req/s, use wait_for_lease()
+4. Report findings immediately with report_finding()
+5. Record coverage with record_coverage after each phase
+6. {{CONSTRAINTS}}

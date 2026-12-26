@@ -1,0 +1,29 @@
+## Task: API Security Testing
+
+### Objective
+Test API-specific vulnerabilities: broken authentication, excessive data exposure, rate limiting, mass assignment, improper inventory management, and API-specific injection vectors.
+
+### Testing Checklist
+1. **API Authentication**: Missing auth on endpoints, broken token validation, API key scope bypass
+2. **Excessive Data Exposure**: Response contains more fields than the UI shows, debug fields, internal IDs, PII leakage
+3. **Rate Limiting**: Missing rate limits on sensitive endpoints, rate limit bypass via header manipulation
+4. **Mass Assignment**: Send extra fields in POST/PUT/PATCH, check if hidden fields are writable
+5. **API Versioning**: Test deprecated API versions for weaker controls, undocumented endpoints in older versions
+6. **GraphQL-Specific**: Introspection enabled, query depth/complexity limits, batch query abuse, field suggestion exploitation
+7. **CORS**: Wildcard origins, null origin, subdomain trust, credential reflection
+8. **Content-Type Confusion**: Send JSON where form-data expected and vice versa, XML injection via content-type switch
+
+### Methodology
+1. Map all API endpoints from Swagger/OpenAPI, JS files, and traffic capture
+2. For each endpoint: test with no auth, wrong auth, different role auth
+3. Compare request fields vs response fields — look for data exposure
+4. Test each writable endpoint for mass assignment
+5. Fuzz parameter types: string→array, int→object, add unexpected fields
+
+### Evidence Standard
+- Show full request/response pairs
+- For data exposure: highlight the extra fields not shown in UI
+- All traffic through recording proxy: {{PROXY}}
+
+### Constraints
+- {{CONSTRAINTS}}

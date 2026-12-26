@@ -1,0 +1,4 @@
+# Runtime state - not committed to git
+# Each target's state is reconstructible via: artex import <target>
+*
+!.gitignore

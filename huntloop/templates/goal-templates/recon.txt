@@ -1,0 +1,29 @@
+## Task: Reconnaissance & Information Disclosure
+
+### Objective
+Discover hidden endpoints, exposed debug interfaces, leaked secrets, misconfigured services, and information disclosure issues.
+
+### Testing Checklist
+1. **Endpoint Discovery**: Directory fuzzing, API version enumeration (/v1, /v2, /internal), Swagger/OpenAPI exposure, GraphQL introspection
+2. **Debug/Admin Interfaces**: Spring Boot Actuator (/actuator/*), Django debug toolbar, Laravel Telescope, Webpack stats
+3. **Information Disclosure**: Stack traces in errors, verbose error messages, server headers, version strings, internal IP addresses
+4. **Secret Leaks**: .env files, .git exposure, source maps, backup files (.bak, .old, ~), config files
+5. **Misconfiguration**: CORS wildcard, missing security headers, directory listing, default credentials, open redirects
+6. **Source Code**: JS source maps, unminified code, API keys in client-side code, hardcoded secrets
+7. **DNS/Infrastructure**: Subdomain enumeration, DNS zone transfer, cloud storage buckets, forgotten subdomains
+
+### Methodology
+1. Run automated scanners: subfinder, httpx, nuclei, ffuf, katana
+2. Manual review: robots.txt, sitemap.xml, .well-known/, common admin paths
+3. Response header analysis across all discovered endpoints
+4. JS file analysis for API keys, internal URLs, undocumented endpoints
+5. Error triggering: malformed input, invalid content-types, oversized payloads
+
+### Evidence Standard
+- For each finding: exact URL, response showing the disclosure, and impact assessment
+- For secrets: show the secret is valid (but do NOT use it beyond verification)
+- All traffic through recording proxy: {{PROXY}}
+
+### Constraints
+- Do NOT exploit discovered credentials — report and move on
+- {{CONSTRAINTS}}

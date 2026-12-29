@@ -36,7 +36,7 @@ source "$WORKFLOW_DIR/lib/state.sh"
 source "$WORKFLOW_DIR/lib/db.sh"
 
 # Higher-level modules (sourced if present)
-for _mod in tools hexbrain skill-selector goal-builder coverage-ledger triage-gate engagement adversarial report-gen recon plan deploy monitor analyze loop auto; do
+for _mod in scope-guard exec-controller evidence-vault audit secrets tools hexbrain skill-selector goal-builder coverage-ledger triage-gate engagement adversarial report-gen recon plan deploy monitor analyze loop auto; do
     if [[ -f "$WORKFLOW_DIR/lib/${_mod}.sh" ]]; then
         source "$WORKFLOW_DIR/lib/${_mod}.sh"
     fi
@@ -131,6 +131,12 @@ Commands:
   status      Show current workflow status
   findings    List all findings (--severity=X to filter, --dedup to deduplicate)
   import      Import external data into state
+  estop       Emergency stop — halt all execution for a target
+  estop-clear Clear emergency stop for a target
+  evidence    Evidence vault status and verification (--show to verify integrity)
+  audit       Show audit trail summary
+  secrets     Secrets vault status
+  health      Run health checks (proxy, tools)
   help        Show this help message
 
 Flags:
@@ -432,6 +438,57 @@ case "$COMMAND" in
         else
             err "report-gen module not loaded"
             exit 1
+        fi
+        ;;
+    estop)
+        if type -t exec_estop &>/dev/null; then
+            exec_estop "$TARGET_NAME" "${3:-manual trigger}"
+        else
+            err "exec-controller module not loaded"; exit 1
+        fi
+        ;;
+    estop-clear)
+        if type -t exec_estop_clear &>/dev/null; then
+            exec_estop_clear "$TARGET_NAME"
+        else
+            err "exec-controller module not loaded"; exit 1
+        fi
+        ;;
+    evidence)
+        if type -t evidence_init &>/dev/null; then
+            evidence_init "$TARGET_NAME"
+            if [[ "$SHOW" == "1" ]]; then
+                evidence_verify
+            else
+                evidence_stats
+            fi
+        else
+            err "evidence-vault module not loaded"; exit 1
+        fi
+        ;;
+    audit)
+        if type -t audit_init &>/dev/null; then
+            audit_init "$TARGET_NAME"
+            audit_summary
+        else
+            err "audit module not loaded"; exit 1
+        fi
+        ;;
+    secrets)
+        if type -t secrets_init &>/dev/null; then
+            secrets_init "$TARGET_NAME"
+            secrets_status
+        else
+            err "secrets module not loaded"; exit 1
+        fi
+        ;;
+    health)
+        if type -t audit_init &>/dev/null; then
+            audit_init "$TARGET_NAME"
+            audit_health_proxy
+            audit_health_tools
+        else
+            err "audit module not loaded"; exit 1
         fi
         ;;
     help|--help|-h)

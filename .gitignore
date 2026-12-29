@@ -2,6 +2,16 @@
 huntloop/targets/*/target.env
 !huntloop/targets/_template/target.env
 
+# MCP server configs (contain API keys)
+huntloop/.mcp.json
+huntloop/kimi-port/.env.praetor
+
+# Proxy traffic captures
+huntloop/traffic/
+
+# Per-engagement secrets vaults
+huntloop/state/*/.secrets/
+
 # Secrets: HexBrain API key, ARTEX connection (SSH key path, EC2 host)
 huntloop/config/hexbrain.conf
 huntloop/config/artex.conf
